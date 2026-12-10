@@ -1,0 +1,1021 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090f13">
+<title>NAHTE Trading | Interactive Container</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #090f13;
+    font-family: Arial, sans-serif;
+}
+
+#container-section {
+    position: relative;
+    width: 100%;
+    height: 650px;
+    overflow: hidden;
+    background:
+        radial-gradient(
+            ellipse at 50% 55%,
+            #203941 0%,
+            #10232a 45%,
+            #080e12 100%
+        );
+    isolation: isolate;
+}
+
+#container-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    touch-action: none;
+    cursor: grab;
+}
+
+#container-canvas:active {
+    cursor: grabbing;
+}
+
+.container-heading {
+    position: absolute;
+    z-index: 2;
+    top: 34px;
+    left: 42px;
+    pointer-events: none;
+}
+
+.container-heading h2 {
+    color: #4caf50;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 9px;
+}
+
+.container-heading p {
+    color: #bdc9cd;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.container-controls {
+    position: absolute;
+    z-index: 2;
+    right: 35px;
+    bottom: 28px;
+    display: flex;
+    gap: 9px;
+}
+
+.container-controls button {
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 50%;
+    background: rgba(5,15,19,0.65);
+    color: white;
+    font-size: 19px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.container-controls button:hover {
+    background: #4caf50;
+    border-color: #4caf50;
+    color: #07120c;
+}
+
+.container-instruction {
+    position: absolute;
+    bottom: 35px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #aebdc2;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+@media(max-width: 600px) {
+    #container-section {
+        height: 480px;
+    }
+
+    .container-heading {
+        top: 20px;
+        left: 20px;
+    }
+
+    .container-heading h2 {
+        font-size: 11px;
+    }
+
+    .container-heading p {
+        font-size: 10px;
+    }
+
+    .container-instruction {
+        bottom: 25px;
+        font-size: 8px;
+        letter-spacing: 1px;
+    }
+
+    .container-controls {
+        right: 15px;
+        bottom: 15px;
+        gap: 6px;
+    }
+
+    .container-controls button {
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section id="container-section">
+
+    <div class="container-heading">
+        <h2>NAHTE Trading</h2>
+        <p>Global Freight. Connected Solutions.</p>
+    </div>
+
+    <canvas id="container-canvas"
+            aria-label="Interactive 3D shipping container. Drag to rotate and use two fingers to zoom.">
+    </canvas>
+
+    <div class="container-instruction">
+        Drag to rotate · Pinch to zoom
+    </div>
+
+    <div class="container-controls">
+        <button id="rotate-left" aria-label="Rotate left">↶</button>
+        <button id="rotate-right" aria-label="Rotate right">↷</button>
+        <button id="reset-view" aria-label="Reset view">⌂</button>
+    </div>
+
+</section>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js"
+    }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from "three";
+
+// ==========================================
+// 1. INITIAL SETUP
+// ==========================================
+
+const canvas = document.getElementById("container-canvas");
+const section = document.getElementById("container-section");
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(
+    38,
+    section.clientWidth / section.clientHeight,
+    0.1,
+    1000
+);
+
+const initialCameraPosition = new THREE.Vector3(4.5, 4.4, 14);
+
+camera.position.copy(initialCameraPosition);
+camera.lookAt(0, 1.4, 0);
+
+const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+    powerPreference: "high-performance"
+});
+
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+renderer.setSize(
+    section.clientWidth,
+    section.clientHeight
+);
+
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+
+// ==========================================
+// 2. LIGHTING
+// ==========================================
+
+scene.add(
+    new THREE.HemisphereLight(
+        0xe3f0f5,
+        0x26343a,
+        2.0
+    )
+);
+
+const mainLight = new THREE.DirectionalLight(
+    0xffffff,
+    3.5
+);
+
+mainLight.position.set(7, 10, 9);
+mainLight.castShadow = true;
+
+mainLight.shadow.mapSize.set(2048, 2048);
+mainLight.shadow.camera.left = -12;
+mainLight.shadow.camera.right = 12;
+mainLight.shadow.camera.top = 10;
+mainLight.shadow.camera.bottom = -10;
+
+scene.add(mainLight);
+
+const fillLight = new THREE.DirectionalLight(
+    0x8caeb8,
+    1.5
+);
+
+fillLight.position.set(-8, 5, -5);
+scene.add(fillLight);
+
+const greenLight = new THREE.PointLight(
+    0x4caf50,
+    25,
+    16
+);
+
+greenLight.position.set(-5, 3, 5);
+scene.add(greenLight);
+
+
+// ==========================================
+// 3. MATERIALS
+// ==========================================
+
+const containerMaterial = new THREE.MeshStandardMaterial({
+    color: 0x183943,
+    metalness: 0.45,
+    roughness: 0.7
+});
+
+const corrugationMaterial = new THREE.MeshStandardMaterial({
+    color: 0x203f48,
+    metalness: 0.5,
+    roughness: 0.65
+});
+
+const darkMaterial = new THREE.MeshStandardMaterial({
+    color: 0x10272e,
+    metalness: 0.6,
+    roughness: 0.65
+});
+
+const metalMaterial = new THREE.MeshStandardMaterial({
+    color: 0x87969a,
+    metalness: 0.8,
+    roughness: 0.35
+});
+
+const greenMaterial = new THREE.MeshStandardMaterial({
+    color: 0x4caf50,
+    metalness: 0.35,
+    roughness: 0.5
+});
+
+
+// ==========================================
+// 4. CONTAINER DIMENSIONS
+// ==========================================
+
+const LENGTH = 12;
+const HEIGHT = 2.6;
+const WIDTH = 2.44;
+
+const container = new THREE.Group();
+
+scene.add(container);
+
+
+// ==========================================
+// 5. MAIN CONTAINER BODY
+// ==========================================
+
+const body = new THREE.Mesh(
+    new THREE.BoxGeometry(LENGTH, HEIGHT, WIDTH),
+    containerMaterial
+);
+
+body.position.y = HEIGHT / 2;
+body.castShadow = true;
+body.receiveShadow = true;
+
+container.add(body);
+
+
+// ==========================================
+// 6. CORRUGATED LONG WALLS
+// ==========================================
+
+function createCorrugatedWall(side) {
+
+    const ribCount = 60;
+    const spacing = LENGTH / ribCount;
+
+    for (let i = 0; i < ribCount; i++) {
+
+        const rib = new THREE.Mesh(
+            new THREE.BoxGeometry(
+                0.055,
+                HEIGHT - 0.12,
+                0.065
+            ),
+            corrugationMaterial
+        );
+
+        rib.position.set(
+            -LENGTH / 2 + spacing * (i + 0.5),
+            HEIGHT / 2,
+            side * (WIDTH / 2 + 0.025)
+        );
+
+        rib.castShadow = true;
+
+        container.add(rib);
+    }
+}
+
+createCorrugatedWall(1);
+createCorrugatedWall(-1);
+
+
+// ==========================================
+// 7. TOP AND BOTTOM RAILS
+// ==========================================
+
+function addBeam(
+    x, y, z,
+    sx, sy, sz,
+    material
+) {
+
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sx, sy, sz),
+        material
+    );
+
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+
+    container.add(mesh);
+
+    return mesh;
+}
+
+for (const side of [-1, 1]) {
+
+    addBeam(
+        0,
+        HEIGHT - 0.04,
+        side * (WIDTH / 2 + 0.015),
+        LENGTH,
+        0.09,
+        0.09,
+        metalMaterial
+    );
+
+    addBeam(
+        0,
+        0.04,
+        side * (WIDTH / 2 + 0.015),
+        LENGTH,
+        0.09,
+        0.09,
+        metalMaterial
+    );
+}
+
+
+// ==========================================
+// 8. CORNER CASTINGS
+// ==========================================
+
+for (const x of [-LENGTH / 2, LENGTH / 2]) {
+
+    for (const z of [-WIDTH / 2, WIDTH / 2]) {
+
+        for (const y of [0.08, HEIGHT - 0.08]) {
+
+            const casting = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, 0.2, 0.2),
+                metalMaterial
+            );
+
+            casting.position.set(x, y, z);
+            casting.castShadow = true;
+
+            container.add(casting);
+        }
+    }
+}
+
+
+// ==========================================
+// 9. END WALLS
+// ==========================================
+
+// Solid front end
+const frontEnd = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, HEIGHT, WIDTH),
+    darkMaterial
+);
+
+frontEnd.position.set(-LENGTH / 2, HEIGHT / 2, 0);
+container.add(frontEnd);
+
+
+// ==========================================
+// 10. REAR CARGO DOORS
+// ==========================================
+
+// Doors are placed on the positive X end,
+// so they are visible from the initial camera angle.
+
+const doorGroup = new THREE.Group();
+
+doorGroup.position.set(
+    LENGTH / 2 + 0.055,
+    0,
+    0
+);
+
+container.add(doorGroup);
+
+const doorWidth = WIDTH / 2 - 0.035;
+
+for (let i = 0; i < 2; i++) {
+
+    const z = i === 0
+        ? -doorWidth / 2
+        : doorWidth / 2;
+
+    const door = new THREE.Mesh(
+        new THREE.BoxGeometry(
+            0.07,
+            HEIGHT - 0.12,
+            doorWidth
+        ),
+        containerMaterial
+    );
+
+    door.position.set(
+        0,
+        HEIGHT / 2,
+        z
+    );
+
+    door.castShadow = true;
+
+    doorGroup.add(door);
+
+    // Vertical door reinforcement ribs
+    for (let j = 0; j < 3; j++) {
+
+        const rib = new THREE.Mesh(
+            new THREE.BoxGeometry(
+                0.035,
+                HEIGHT - 0.25,
+                0.055
+            ),
+            corrugationMaterial
+        );
+
+        rib.position.set(
+            0.045,
+            HEIGHT / 2,
+            z - doorWidth / 2 + 0.15 + j * (doorWidth / 3)
+        );
+
+        doorGroup.add(rib);
+    }
+
+    // Locking bars
+    const lockBar = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+            0.035,
+            0.035,
+            HEIGHT - 0.25,
+            12
+        ),
+        metalMaterial
+    );
+
+    lockBar.position.set(
+        0.09,
+        HEIGHT / 2,
+        z
+    );
+
+    doorGroup.add(lockBar);
+
+    // Locking handles
+    for (const y of [0.55, HEIGHT - 0.55]) {
+
+        const handle = new THREE.Mesh(
+            new THREE.BoxGeometry(0.06, 0.3, 0.13),
+            metalMaterial
+        );
+
+        handle.position.set(0.13, y, z);
+        doorGroup.add(handle);
+    }
+}
+
+// Centre door gap
+const doorCentre = new THREE.Mesh(
+    new THREE.BoxGeometry(0.09, HEIGHT - 0.12, 0.035),
+    darkMaterial
+);
+
+doorCentre.position.set(
+    0.055,
+    HEIGHT / 2,
+    0
+);
+
+doorGroup.add(doorCentre);
+
+
+// ==========================================
+// 11. DOOR HINGES
+// ==========================================
+
+for (const z of [-WIDTH / 2 + 0.1, WIDTH / 2 - 0.1]) {
+
+    for (const y of [0.35, 1.25, 2.15]) {
+
+        const hinge = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.35, 0.12),
+            metalMaterial
+        );
+
+        hinge.position.set(
+            LENGTH / 2 + 0.13,
+            y,
+            z
+        );
+
+        container.add(hinge);
+    }
+}
+
+
+// ==========================================
+// 12. ACTUAL NAHTE LOGO IMAGE
+// ==========================================
+
+const textureLoader = new THREE.TextureLoader();
+
+textureLoader.load(
+    "./nahte-logo.png",
+
+    (texture) => {
+
+        texture.colorSpace = THREE.SRGBColorSpace;
+
+        texture.anisotropy =
+            renderer.capabilities.getMaxAnisotropy();
+
+        // Preserve the original image aspect ratio.
+        const logoWidth = 5.1;
+        const logoHeight =
+            logoWidth / (texture.image.width / texture.image.height);
+
+        const logo = new THREE.Mesh(
+            new THREE.PlaneGeometry(
+                logoWidth,
+                logoHeight
+            ),
+
+            new THREE.MeshBasicMaterial({
+                map: texture,
+                transparent: true,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                toneMapped: false
+            })
+        );
+
+        // Mount directly onto the visible long side.
+        logo.position.set(
+            0,
+            1.4,
+            WIDTH / 2 + 0.075
+        );
+
+        container.add(logo);
+
+    },
+
+    undefined,
+
+    (error) => {
+        console.error(
+            "NAHTE logo could not be loaded. Check that nahte-logo.png is in the project folder.",
+            error
+        );
+    }
+);
+
+
+// ==========================================
+// 13. GREEN BRAND ACCENT
+// ==========================================
+
+addBeam(
+    0,
+    0.42,
+    WIDTH / 2 + 0.07,
+    5.4,
+    0.025,
+    0.025,
+    greenMaterial
+);
+
+
+// ==========================================
+// 14. GROUND
+// ==========================================
+
+const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 200),
+
+    new THREE.MeshStandardMaterial({
+        color: 0x09151a,
+        roughness: 0.95,
+        metalness: 0.1
+    })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.3;
+ground.receiveShadow = true;
+
+scene.add(ground);
+
+
+// ==========================================
+// 15. SMOOTH INTERACTION
+// ==========================================
+
+// Rotation is handled through target values.
+// This allows smooth damping instead of sudden jumps.
+
+let targetRotationY = 0.12;
+let targetRotationX = -0.08;
+
+let currentRotationY = 0.12;
+let currentRotationX = -0.08;
+
+let velocityY = 0;
+let velocityX = 0;
+
+const damping = 0.075;
+const friction = 0.94;
+
+let isInteracting = false;
+let lastInteraction = 0;
+
+const activePointers = new Map();
+
+let previousPointerX = 0;
+let previousPointerY = 0;
+
+let previousPinchDistance = 0;
+
+let targetCameraDistance = 14;
+let currentCameraDistance = 14;
+
+const MIN_ZOOM = 9;
+const MAX_ZOOM = 23;
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+function getPinchDistance() {
+
+    const points = [...activePointers.values()];
+
+    if (points.length < 2) return 0;
+
+    return Math.hypot(
+        points[0].x - points[1].x,
+        points[0].y - points[1].y
+    );
+}
+
+
+// Pointer down
+canvas.addEventListener("pointerdown", (event) => {
+
+    event.preventDefault();
+
+    canvas.setPointerCapture(event.pointerId);
+
+    activePointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+    });
+
+    isInteracting = true;
+
+    previousPointerX = event.clientX;
+    previousPointerY = event.clientY;
+
+    previousPinchDistance = getPinchDistance();
+
+    velocityX = 0;
+    velocityY = 0;
+
+    lastInteraction = performance.now();
+
+});
+
+
+// Pointer movement
+canvas.addEventListener("pointermove", (event) => {
+
+    if (!activePointers.has(event.pointerId)) return;
+
+    event.preventDefault();
+
+    activePointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+    });
+
+    const pointers = [...activePointers.values()];
+
+    // Two-finger pinch zoom
+    if (pointers.length >= 2) {
+
+        const newDistance = getPinchDistance();
+
+        if (previousPinchDistance > 0) {
+
+            const difference =
+                newDistance - previousPinchDistance;
+
+            targetCameraDistance -= difference * 0.025;
+
+            targetCameraDistance = clamp(
+                targetCameraDistance,
+                MIN_ZOOM,
+                MAX_ZOOM
+            );
+        }
+
+        previousPinchDistance = newDistance;
+
+        lastInteraction = performance.now();
+
+        return;
+    }
+
+    // One-finger or mouse rotation
+    const deltaX = event.clientX - previousPointerX;
+    const deltaY = event.clientY - previousPointerY;
+
+    velocityY = deltaX * 0.006;
+    velocityX = deltaY * 0.004;
+
+    targetRotationY += velocityY;
+    targetRotationX += velocityX;
+
+    targetRotationX = clamp(
+        targetRotationX,
+        -0.45,
+        0.45
+    );
+
+    previousPointerX = event.clientX;
+    previousPointerY = event.clientY;
+
+    lastInteraction = performance.now();
+
+});
+
+
+// Pointer release
+function releasePointer(event) {
+
+    if (!activePointers.has(event.pointerId)) return;
+
+    activePointers.delete(event.pointerId);
+
+    if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+    }
+
+    if (activePointers.size === 0) {
+        isInteracting = false;
+    }
+
+    if (activePointers.size === 1) {
+
+        const remaining = [...activePointers.values()][0];
+
+        previousPointerX = remaining.x;
+        previousPointerY = remaining.y;
+
+        previousPinchDistance = 0;
+    }
+}
+
+canvas.addEventListener("pointerup", releasePointer);
+canvas.addEventListener("pointercancel", releasePointer);
+canvas.addEventListener("lostpointercapture", (event) => {
+    activePointers.delete(event.pointerId);
+
+    if (activePointers.size === 0) {
+        isInteracting = false;
+    }
+});
+
+
+// ==========================================
+// 16. MOUSE WHEEL ZOOM
+// ==========================================
+
+canvas.addEventListener("wheel", (event) => {
+
+    event.preventDefault();
+
+    targetCameraDistance += event.deltaY * 0.008;
+
+    targetCameraDistance = clamp(
+        targetCameraDistance,
+        MIN_ZOOM,
+        MAX_ZOOM
+    );
+
+    lastInteraction = performance.now();
+
+}, { passive: false });
+
+
+// ==========================================
+// 17. ROTATION CONTROLS
+// ==========================================
+
+document.getElementById("rotate-left").addEventListener(
+    "click",
+    () => {
+        targetRotationY -= 0.5;
+        lastInteraction = performance.now();
+    }
+);
+
+document.getElementById("rotate-right").addEventListener(
+    "click",
+    () => {
+        targetRotationY += 0.5;
+        lastInteraction = performance.now();
+    }
+);
+
+document.getElementById("reset-view").addEventListener(
+    "click",
+    () => {
+
+        targetRotationY = 0.12;
+        targetRotationX = -0.08;
+
+        targetCameraDistance = 14;
+
+        velocityX = 0;
+        velocityY = 0;
+
+        lastInteraction = performance.now();
+    }
+);
+
+
+// ==========================================
+// 18. RESPONSIVE RESIZING
+// ==========================================
+
+function resize() {
+
+    const width = section.clientWidth;
+    const height = section.clientHeight;
+
+    camera.aspect = width / height;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(width, height);
+
+    renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio, 2)
+    );
+}
+
+window.addEventListener("resize", resize);
+
+if ("ResizeObserver" in window) {
+
+    const resizeObserver = new ResizeObserver(resize);
+
+    resizeObserver.observe(section);
+}
+
+
+// ==========================================
+// 19. ANIMATION LOOP
+// ==========================================
+
+const clock = new THREE.Clock();
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const delta = Math.min(clock.getDelta(), 0.05);
+    const time = clock.elapsedTime;
+
+    // Automatic slow rotation when idle
+    const idleTime = performance.now() - lastInteraction;
+
+    if (!isInteracting && idleTime > 2500) {
+
+        targetRotationY += 0.045 * delta;
+    }
+
+    // Smooth rotational damping
+    currentRotationY +=
+        (targetRotationY - currentRotationY) * damping;
+
+    currentRotationX +=
+        (targetRotationX - currentRotationX) * damping;
+
+    container.rotation.y = currentRotationY;
+    container.rotation.x = currentRotationX;
+
+    // Smooth zoom
+    currentCameraDistance +=
+        (targetCameraDistance - currentCameraDistance) * 0.09;
+
+    const direction = new THREE.Vector3(
+        4.5,
+        3.15,
+        13.5
+    ).normalize();
+
+    camera.position.copy(direction.multiplyScalar(currentCameraDistance));
+
+    camera.position.y += 0.5;
+
+    camera.lookAt(0, 1.25, 0);
+
+    // Very subtle floating movement
+    container.position.y =
+    0.25 + Math.sin(time * 0.7) * 0.006;
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+</script>
+
+</body>
+</html>
