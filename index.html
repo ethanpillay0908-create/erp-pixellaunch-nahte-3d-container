@@ -1,1094 +1,1096 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090f13">
-<title>NAHTE Trading | Interactive Container</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071116">
+  <meta name="description" content="Explore the NAHTE Trading interactive 3D shipping container.">
+  <title>NAHTE Trading | Interactive Container</title>
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    background: #090f13;
-    font-family: Arial, sans-serif;
-}
-
-#container-section {
-    position: relative;
-    width: 100%;
-    height: 650px;
-    min-height: 0;
-    overflow: hidden;
-    background:
-        radial-gradient(
-            ellipse at 50% 55%,
-            #203941 0%,
-            #10232a 45%,
-            #080e12 100%
-        );
-    isolation: isolate;
-}
-
-#container-canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-    outline: none;
-    touch-action: none;
-    cursor: grab;
-}
-
-#container-canvas:active {
-    cursor: grabbing;
-}
-
-.container-heading {
-    position: absolute;
-    z-index: 2;
-    top: 34px;
-    left: 42px;
-    pointer-events: none;
-}
-
-.container-heading h2 {
-    color: #4caf50;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    margin-bottom: 9px;
-}
-
-.container-heading p {
-    color: #bdc9cd;
-    font-size: 12px;
-    letter-spacing: 1px;
-}
-
-.container-controls {
-    position: absolute;
-    z-index: 2;
-    right: 35px;
-    bottom: 28px;
-    display: flex;
-    gap: 9px;
-}
-
-.container-controls button {
-    width: 40px;
-    height: 40px;
-    border: 1px solid rgba(255,255,255,0.22);
-    border-radius: 50%;
-    background: rgba(5,15,19,0.65);
-    color: white;
-    font-size: 19px;
-    cursor: pointer;
-    transition: 0.2s ease;
-}
-
-.container-controls button:hover {
-    background: #4caf50;
-    border-color: #4caf50;
-    color: #07120c;
-}
-
-.container-instruction {
-    position: absolute;
-    bottom: 35px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: #aebdc2;
-    font-size: 10px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    text-align: center;
-    pointer-events: none;
-    white-space: nowrap;
-}
-
-@media(max-width: 600px) {
-    #container-section {
-        height: 480px;
+  <style>
+    :root {
+      --nahte-green: #4caf50;
+      --deep-navy: #071116;
+      --muted-text: #aab9be;
     }
 
-    .container-heading {
-        top: 20px;
-        left: 20px;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--deep-navy);
+      font-family: Arial, Helvetica, sans-serif;
     }
 
-    .container-heading h2 {
-        font-size: 11px;
-    }
-
-    .container-heading p {
-        font-size: 10px;
-    }
-
-    .container-instruction {
-        bottom: 25px;
-        font-size: 8px;
-        letter-spacing: 1px;
-    }
-
-    .container-controls {
-        right: 15px;
-        bottom: 15px;
-        gap: 6px;
-    }
-
-    .container-controls button {
-        width: 34px;
-        height: 34px;
-        font-size: 16px;
-    }
-}
-/* MOBILE RESPONSIVENESS */
-@media screen and (max-width: 768px) {
+    body { overflow-x: hidden; }
 
     #container-section {
-        height: clamp(500px, 75svh, 620px);
-        min-height: 500px;
-        width: 100%;
-        overflow: hidden;
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      height: clamp(560px,  min(760px, 82vh), 760px);
+      min-height: 560px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 39%, rgba(24, 62, 69, .72) 0%, rgba(11, 31, 38, .92) 42%, #050b0f 100%);
     }
 
-    .container-heading {
-        top: 22px;
-        left: 20px;
+    /* Soft atmospheric lighting behind the WebGL scene. */
+    #container-section::before,
+    #container-section::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
     }
 
-    .container-heading h2 {
-        font-size: 11px;
-        letter-spacing: 3px;
+    #container-section::before {
+      background:
+        radial-gradient(ellipse at 50% 76%, rgba(48, 105, 91, .16), transparent 42%),
+        linear-gradient(180deg, rgba(1, 7, 10, .15), transparent 42%, rgba(0, 4, 7, .35));
     }
 
-    .container-heading p {
-        font-size: 11px;
+    #container-section::after {
+      opacity: .24;
+      background-image: linear-gradient(rgba(110, 160, 164, .035) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(110, 160, 164, .035) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: linear-gradient(to bottom, transparent 4%, black 48%, transparent 100%);
     }
 
     #container-canvas {
-        width: 100%;
-        height: 100%;
-        touch-action: none;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+      cursor: grab;
     }
-}
 
-@media screen and (max-width: 420px) {
+    #container-canvas:active { cursor: grabbing; }
+    #container-canvas:focus-visible { outline: 2px solid var(--nahte-green); outline-offset: -5px; }
 
-    #container-section {
-        height: 560px;
+    .container-heading {
+      position: absolute;
+      z-index: 3;
+      top: clamp(22px, 4vw, 42px);
+      left: clamp(20px, 4vw, 48px);
+      pointer-events: none;
+      text-shadow: 0 2px 16px rgba(0,0,0,.5);
     }
 
-}
-</style>
+    .container-heading h2 {
+      color: var(--nahte-green);
+      font-size: 13px;
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .container-heading p {
+      color: #c0cdd0;
+      font-size: 11px;
+      letter-spacing: 1.1px;
+    }
+
+    .container-instruction {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      bottom: 34px;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 170px);
+      color: #aebdc2;
+      font-size: 9px;
+      line-height: 1.5;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      text-align: center;
+      pointer-events: none;
+      text-shadow: 0 2px 10px #000;
+    }
+
+    .container-controls {
+      position: absolute;
+      z-index: 4;
+      right: clamp(16px, 3vw, 38px);
+      bottom: 22px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .container-controls button {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(218, 235, 237, .24);
+      border-radius: 50%;
+      background: rgba(4, 15, 19, .78);
+      color: #edf5f5;
+      font: inherit;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .2s ease, border-color .2s ease, transform .2s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .container-controls button:hover,
+    .container-controls button:focus-visible {
+      background: var(--nahte-green);
+      border-color: var(--nahte-green);
+      color: #06110a;
+      outline: none;
+    }
+
+    .container-controls button:active { transform: scale(.94); }
+
+    .container-status {
+      position: absolute;
+      z-index: 3;
+      right: clamp(16px, 3vw, 38px);
+      top: clamp(22px, 4vw, 42px);
+      color: rgba(210, 225, 226, .58);
+      font-size: 8px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+      #container-section {
+        height: clamp(540px, 76svh, 680px);
+        min-height: 540px;
+      }
+
+      .container-heading { top: 20px; left: 20px; }
+      .container-heading h2 { font-size: 11px; letter-spacing: 3px; }
+      .container-heading p { font-size: 10px; }
+      .container-status { top: 23px; right: 18px; font-size: 7px; letter-spacing: 1px; }
+      .container-instruction {
+        bottom: 24px;
+        left: 18px;
+        transform: none;
+        width: auto;
+        max-width: calc(100% - 150px);
+        text-align: left;
+        font-size: 8px;
+        letter-spacing: 1px;
+      }
+      .container-controls { right: 16px; bottom: 15px; gap: 6px; }
+      .container-controls button { width: 38px; height: 38px; font-size: 18px; }
+    }
+
+    @media (max-width: 420px) {
+      #container-section { height: 590px; min-height: 590px; }
+      .container-heading h2 { font-size: 10px; letter-spacing: 2.5px; }
+      .container-heading p { max-width: 190px; font-size: 9px; }
+      .container-status { display: none; }
+      .container-instruction { max-width: calc(100% - 150px); font-size: 7px; }
+      .container-controls button { width: 35px; height: 35px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .container-controls button { transition: none; }
+    }
+  </style>
 </head>
-
 <body>
-
-<section id="container-section">
-
+  <section id="container-section" aria-label="NAHTE Trading interactive 3D shipping container">
     <div class="container-heading">
-        <h2>NAHTE Trading</h2>
-        <p>Global Freight. Connected Solutions.</p>
+      <h2>NAHTE Trading</h2>
+      <p>Global Freight. Connected Solutions.</p>
     </div>
+    <div class="container-status" aria-hidden="true">Global Logistics Network</div>
 
     <canvas id="container-canvas"
-            aria-label="Interactive 3D shipping container. Drag to rotate and use two fingers to zoom.">
+      tabindex="0"
+      role="img"
+      aria-label="Interactive three-dimensional NAHTE shipping container. Drag with one finger or mouse to rotate. Pinch or use the mouse wheel to zoom.">
     </canvas>
 
-    <div class="container-instruction">
-        Drag to rotate · Pinch to zoom
+    <div class="container-instruction" aria-hidden="true">Drag to rotate &nbsp;·&nbsp; Pinch to zoom</div>
+
+    <div class="container-controls" aria-label="3D container controls">
+      <button id="rotate-left" type="button" aria-label="Rotate container left" title="Rotate left">↶</button>
+      <button id="rotate-right" type="button" aria-label="Rotate container right" title="Rotate right">↷</button>
+      <button id="reset-view" type="button" aria-label="Reset container view" title="Reset view">⌂</button>
     </div>
-
-    <div class="container-controls">
-        <button id="rotate-left" aria-label="Rotate left">↶</button>
-        <button id="rotate-right" aria-label="Rotate right">↷</button>
-        <button id="reset-view" aria-label="Reset view">⌂</button>
-    </div>
-
-</section>
-
-<script type="importmap">
-{
-    "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js"
-    }
-}
-</script>
-
-<script type="module">
-
-import * as THREE from "three";
-
-// ==========================================
-// 1. INITIAL SETUP
-// ==========================================
-
-const canvas = document.getElementById("container-canvas");
-const section = document.getElementById("container-section");
-
-const scene = new THREE.Scene();
-
-const camera = new THREE.PerspectiveCamera(
-    38,
-    section.clientWidth / section.clientHeight,
-    0.1,
-    1000
-);
-
-const initialCameraPosition = new THREE.Vector3(4.5, 4.4, 14);
-
-camera.position.copy(initialCameraPosition);
-camera.lookAt(0, 1.4, 0);
-
-const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-    powerPreference: "high-performance"
-});
-
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-renderer.setSize(
-    section.clientWidth,
-    section.clientHeight
-);
-
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
-
-
-// ==========================================
-// 2. LIGHTING
-// ==========================================
-
-scene.add(
-    new THREE.HemisphereLight(
-        0xe3f0f5,
-        0x26343a,
-        2.0
-    )
-);
-
-const mainLight = new THREE.DirectionalLight(
-    0xffffff,
-    3.5
-);
-
-mainLight.position.set(7, 10, 9);
-mainLight.castShadow = true;
-
-mainLight.shadow.mapSize.set(2048, 2048);
-mainLight.shadow.camera.left = -12;
-mainLight.shadow.camera.right = 12;
-mainLight.shadow.camera.top = 10;
-mainLight.shadow.camera.bottom = -10;
-
-scene.add(mainLight);
-
-const fillLight = new THREE.DirectionalLight(
-    0x8caeb8,
-    1.5
-);
-
-fillLight.position.set(-8, 5, -5);
-scene.add(fillLight);
-
-const greenLight = new THREE.PointLight(
-    0x4caf50,
-    25,
-    16
-);
-
-greenLight.position.set(-5, 3, 5);
-scene.add(greenLight);
-
-
-// ==========================================
-// 3. MATERIALS
-// ==========================================
-
-const containerMaterial = new THREE.MeshStandardMaterial({
-    color: 0x183943,
-    metalness: 0.45,
-    roughness: 0.7
-});
-
-const corrugationMaterial = new THREE.MeshStandardMaterial({
-    color: 0x203f48,
-    metalness: 0.5,
-    roughness: 0.65
-});
-
-const darkMaterial = new THREE.MeshStandardMaterial({
-    color: 0x10272e,
-    metalness: 0.6,
-    roughness: 0.65
-});
-
-const metalMaterial = new THREE.MeshStandardMaterial({
-    color: 0x87969a,
-    metalness: 0.8,
-    roughness: 0.35
-});
-
-const greenMaterial = new THREE.MeshStandardMaterial({
-    color: 0x4caf50,
-    metalness: 0.35,
-    roughness: 0.5
-});
-
-
-// ==========================================
-// 4. CONTAINER DIMENSIONS
-// ==========================================
-
-const LENGTH = 12;
-const HEIGHT = 2.6;
-const WIDTH = 2.44;
-
-const container = new THREE.Group();
-
-scene.add(container);
-
-
-// ==========================================
-// 5. MAIN CONTAINER BODY
-// ==========================================
-
-const body = new THREE.Mesh(
-    new THREE.BoxGeometry(LENGTH, HEIGHT, WIDTH),
-    containerMaterial
-);
-
-body.position.y = HEIGHT / 2;
-body.castShadow = true;
-body.receiveShadow = true;
-
-container.add(body);
-
-
-// ==========================================
-// 6. CORRUGATED LONG WALLS
-// ==========================================
-
-function createCorrugatedWall(side) {
-
-    const ribCount = 60;
-    const spacing = LENGTH / ribCount;
-
-    for (let i = 0; i < ribCount; i++) {
-
-        const rib = new THREE.Mesh(
-            new THREE.BoxGeometry(
-                0.055,
-                HEIGHT - 0.12,
-                0.065
-            ),
-            corrugationMaterial
-        );
-
-        rib.position.set(
-            -LENGTH / 2 + spacing * (i + 0.5),
-            HEIGHT / 2,
-            side * (WIDTH / 2 + 0.025)
-        );
-
-        rib.castShadow = true;
-
-        container.add(rib);
-    }
-}
-
-createCorrugatedWall(1);
-createCorrugatedWall(-1);
-
-
-// ==========================================
-// 7. TOP AND BOTTOM RAILS
-// ==========================================
-
-function addBeam(
-    x, y, z,
-    sx, sy, sz,
-    material
-) {
-
-    const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(sx, sy, sz),
-        material
-    );
-
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-
-    container.add(mesh);
-
-    return mesh;
-}
-
-for (const side of [-1, 1]) {
-
-    addBeam(
-        0,
-        HEIGHT - 0.04,
-        side * (WIDTH / 2 + 0.015),
-        LENGTH,
-        0.09,
-        0.09,
-        metalMaterial
-    );
-
-    addBeam(
-        0,
-        0.04,
-        side * (WIDTH / 2 + 0.015),
-        LENGTH,
-        0.09,
-        0.09,
-        metalMaterial
-    );
-}
-
-
-// ==========================================
-// 8. CORNER CASTINGS
-// ==========================================
-
-for (const x of [-LENGTH / 2, LENGTH / 2]) {
-
-    for (const z of [-WIDTH / 2, WIDTH / 2]) {
-
-        for (const y of [0.08, HEIGHT - 0.08]) {
-
-            const casting = new THREE.Mesh(
-                new THREE.BoxGeometry(0.2, 0.2, 0.2),
-                metalMaterial
-            );
-
-            casting.position.set(x, y, z);
-            casting.castShadow = true;
-
-            container.add(casting);
+  </section>
+
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js" } }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // ------------------------------------------------------------
+    // 1. CORE SETUP
+    // ------------------------------------------------------------
+    const canvas = document.getElementById("container-canvas");
+    const section = document.getElementById("container-section");
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x071116, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(37, 1, 0.1, 180);
+    const cameraTarget = new THREE.Vector3(0, 1.15, 0);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance"
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // ------------------------------------------------------------
+    // 2. LIGHTING: cool industrial key light + restrained green rim
+    // ------------------------------------------------------------
+    scene.add(new THREE.HemisphereLight(0xb9d4dc, 0x101a1d, 1.65));
+
+    const keyLight = new THREE.DirectionalLight(0xe6f2f3, 3.1);
+    keyLight.position.set(-5, 10, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -15;
+    keyLight.shadow.camera.right = 15;
+    keyLight.shadow.camera.top = 12;
+    keyLight.shadow.camera.bottom = -12;
+    keyLight.shadow.bias = -0.00025;
+    scene.add(keyLight);
+
+    const coolFill = new THREE.DirectionalLight(0x477d88, 1.7);
+    coolFill.position.set(8, 6, -8);
+    scene.add(coolFill);
+
+    const greenRim = new THREE.PointLight(0x39a94b, 24, 22, 1.8);
+    greenRim.position.set(-7, 3.5, -1);
+    scene.add(greenRim);
+
+    const tealAtmosphere = new THREE.PointLight(0x1a6571, 38, 34, 1.7);
+    tealAtmosphere.position.set(5, 8, -12);
+    scene.add(tealAtmosphere);
+
+    // ------------------------------------------------------------
+    // 3. CINEMATIC EARTH BACKDROP
+    // Detailed procedural Earth artwork, layered atmosphere, city lights
+    // and luminous trade routes. No external image assets are required.
+    // ------------------------------------------------------------
+    function makeEarthTexture() {
+      const w = 4096, h = 2048;
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+
+      // Deep-ocean base with broad tonal variation.
+      const ocean = ctx.createLinearGradient(0, 0, 0, h);
+      ocean.addColorStop(0, "#071a36");
+      ocean.addColorStop(0.22, "#123c68");
+      ocean.addColorStop(0.48, "#0b2d55");
+      ocean.addColorStop(0.72, "#164b78");
+      ocean.addColorStop(1, "#06172f");
+      ctx.fillStyle = ocean;
+      ctx.fillRect(0, 0, w, h);
+
+      const oceanGlow = ctx.createRadialGradient(w * .52, h * .48, 20, w * .52, h * .48, w * .52);
+      oceanGlow.addColorStop(0, "rgba(74,151,214,.28)");
+      oceanGlow.addColorStop(.65, "rgba(21,77,132,.16)");
+      oceanGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = oceanGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Fine ocean depth contours.
+      ctx.save();
+      ctx.strokeStyle = "rgba(103,166,224,.13)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 22; i++) {
+        const x = w * (.04 + i * .047);
+        ctx.beginPath();
+        ctx.ellipse(x, h * (.48 + Math.sin(i * 1.7) * .08), 150 + (i % 4) * 44, 390 + (i % 5) * 34, -.22 + i * .018, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Latitude / longitude grid, deliberately subtle.
+      ctx.save();
+      ctx.strokeStyle = "rgba(121,178,229,.16)";
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= w; x += w / 24) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = h / 12; y < h; y += h / 12) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Organic continent paths in equirectangular coordinates.
+      // Curved coastlines give the globe a more recognisable, less icon-like silhouette.
+      const continents = [
+        // North America
+        (x,y) => { x.moveTo(.075*w,.205*h); x.bezierCurveTo(.095*w,.13*h,.16*w,.115*h,.205*w,.17*h); x.bezierCurveTo(.245*w,.205*h,.245*w,.255*h,.226*w,.29*h); x.bezierCurveTo(.215*w,.32*h,.19*w,.34*h,.184*w,.385*h); x.bezierCurveTo(.177*w,.43*h,.151*w,.47*h,.139*w,.515*h); x.bezierCurveTo(.12*w,.49*h,.112*w,.445*h,.096*w,.423*h); x.bezierCurveTo(.077*w,.39*h,.055*w,.35*h,.058*w,.31*h); x.bezierCurveTo(.047*w,.27*h,.055*w,.235*h,.075*w,.205*h); },
+        // Greenland
+        (x,y) => { x.moveTo(.225*w,.105*h); x.bezierCurveTo(.25*w,.07*h,.285*w,.075*h,.294*w,.11*h); x.bezierCurveTo(.29*w,.15*h,.27*w,.19*h,.245*w,.195*h); x.bezierCurveTo(.22*w,.17*h,.213*w,.135*h,.225*w,.105*h); },
+        // South America
+        (x,y) => { x.moveTo(.19*w,.475*h); x.bezierCurveTo(.218*w,.465*h,.246*w,.49*h,.253*w,.53*h); x.bezierCurveTo(.26*w,.585*h,.247*w,.64*h,.237*w,.685*h); x.bezierCurveTo(.229*w,.735*h,.217*w,.805*h,.204*w,.87*h); x.bezierCurveTo(.19*w,.835*h,.183*w,.78*h,.176*w,.73*h); x.bezierCurveTo(.165*w,.66*h,.163*w,.595*h,.17*w,.545*h); x.bezierCurveTo(.17*w,.51*h,.176*w,.49*h,.19*w,.475*h); },
+        // Europe
+        (x,y) => { x.moveTo(.445*w,.205*h); x.bezierCurveTo(.465*w,.17*h,.495*w,.17*h,.513*w,.19*h); x.bezierCurveTo(.53*w,.21*h,.55*w,.22*h,.55*w,.25*h); x.bezierCurveTo(.535*w,.275*h,.52*w,.29*h,.502*w,.285*h); x.bezierCurveTo(.49*w,.31*h,.47*w,.30*h,.46*w,.28*h); x.bezierCurveTo(.445*w,.265*h,.432*w,.235*h,.445*w,.205*h); },
+        // Africa
+        (x,y) => { x.moveTo(.455*w,.315*h); x.bezierCurveTo(.49*w,.295*h,.53*w,.32*h,.54*w,.36*h); x.bezierCurveTo(.552*w,.415*h,.537*w,.475*h,.523*w,.53*h); x.bezierCurveTo(.51*w,.59*h,.49*w,.665*h,.474*w,.715*h); x.bezierCurveTo(.455*w,.675*h,.445*w,.625*h,.435*w,.57*h); x.bezierCurveTo(.422*w,.51*h,.421*w,.45*h,.43*w,.39*h); x.bezierCurveTo(.433*w,.35*h,.44*w,.33*h,.455*w,.315*h); },
+        // Asia
+        (x,y) => { x.moveTo(.515*w,.19*h); x.bezierCurveTo(.55*w,.13*h,.605*w,.12*h,.65*w,.145*h); x.bezierCurveTo(.69*w,.13*h,.735*w,.16*h,.77*w,.18*h); x.bezierCurveTo(.815*w,.19*h,.86*w,.225*h,.875*w,.265*h); x.bezierCurveTo(.89*w,.30*h,.86*w,.34*h,.83*w,.36*h); x.bezierCurveTo(.805*w,.39*h,.77*w,.375*h,.745*w,.40*h); x.bezierCurveTo(.715*w,.425*h,.68*w,.405*h,.66*w,.38*h); x.bezierCurveTo(.63*w,.36*h,.61*w,.39*h,.585*w,.375*h); x.bezierCurveTo(.56*w,.36*h,.545*w,.33*h,.52*w,.31*h); x.bezierCurveTo(.50*w,.275*h,.495*w,.225*h,.515*w,.19*h); },
+        // India / SE Asia peninsula
+        (x,y) => { x.moveTo(.625*w,.39*h); x.bezierCurveTo(.65*w,.40*h,.666*w,.435*h,.656*w,.47*h); x.bezierCurveTo(.645*w,.50*h,.635*w,.535*h,.62*w,.55*h); x.bezierCurveTo(.605*w,.515*h,.605*w,.475*h,.61*w,.44*h); x.bezierCurveTo(.61*w,.415*h,.615*w,.40*h,.625*w,.39*h); },
+        // Japan / island chain
+        (x,y) => { x.moveTo(.83*w,.39*h); x.bezierCurveTo(.84*w,.38*h,.846*w,.40*h,.84*w,.425*h); x.bezierCurveTo(.832*w,.44*h,.825*w,.43*h,.83*w,.39*h); },
+        // Australia
+        (x,y) => { x.moveTo(.78*w,.59*h); x.bezierCurveTo(.81*w,.565*h,.855*w,.575*h,.87*w,.61*h); x.bezierCurveTo(.88*w,.645*h,.858*w,.69*h,.83*w,.705*h); x.bezierCurveTo(.80*w,.72*h,.77*w,.69*h,.765*w,.655*h); x.bezierCurveTo(.76*w,.625*h,.765*w,.605*h,.78*w,.59*h); },
+        // Madagascar
+        (x,y) => { x.moveTo(.535*w,.66*h); x.bezierCurveTo(.545*w,.655*h,.55*w,.69*h,.542*w,.72*h); x.bezierCurveTo(.53*w,.74*h,.525*w,.70*h,.535*w,.66*h); }
+      ];
+
+      continents.forEach((drawShape) => {
+        ctx.save();
+        ctx.beginPath(); drawShape(ctx, h);
+        const land = ctx.createLinearGradient(0, .12*h, 0, .9*h);
+        land.addColorStop(0, "#a7c9e8");
+        land.addColorStop(.22, "#6799c8");
+        land.addColorStop(.5, "#376b9e");
+        land.addColorStop(.78, "#244f7e");
+        land.addColorStop(1, "#17385f");
+        ctx.fillStyle = land;
+        ctx.shadowColor = "rgba(91,166,231,.32)";
+        ctx.shadowBlur = 22;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(150,202,240,.62)";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        // Fine internal terrain contours clipped to each landmass.
+        ctx.clip();
+        ctx.strokeStyle = "rgba(180,211,242,.20)";
+        ctx.lineWidth = 3;
+        for (let j = 0; j < 7; j++) {
+          ctx.beginPath();
+          ctx.ellipse(w * (.12 + j * .115), h * (.22 + (j % 4) * .14), 110 + j * 24, 46 + j * 9, .35, 0, Math.PI * 2);
+          ctx.stroke();
         }
+        ctx.restore();
+      });
+
+      // Sparse warm city lights across major trade regions.
+      const cities = [
+        [.145,.29],[.17,.34],[.19,.25],[.205,.31],[.218,.28],
+        [.465,.24],[.49,.245],[.505,.255],[.475,.39],[.49,.44],
+        [.525,.36],[.55,.30],[.585,.27],[.63,.28],[.68,.27],
+        [.72,.30],[.75,.32],[.80,.29],[.83,.31],[.64,.45],
+        [.82,.63],[.845,.65],[.195,.59],[.205,.66]
+      ];
+      cities.forEach(([x,y], i) => {
+        const px=x*w, py=y*h;
+        const glow=ctx.createRadialGradient(px,py,1,px,py,27);
+        glow.addColorStop(0,"rgba(156,211,255,.78)");
+        glow.addColorStop(1,"rgba(76,151,225,0)");
+        ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(px,py,27,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgba(190,225,255,.86)";
+        ctx.beginPath(); ctx.arc(px,py, i % 3 === 0 ? 4 : 2.5,0,Math.PI*2); ctx.fill();
+      });
+
+      // Soft polar shading and vignette.
+      const vignette = ctx.createRadialGradient(w*.5,h*.48,h*.12,w*.5,h*.48,w*.7);
+      vignette.addColorStop(0,"rgba(0,0,0,0)");
+      vignette.addColorStop(1,"rgba(0,5,10,.52)");
+      ctx.fillStyle=vignette; ctx.fillRect(0,0,w,h);
+
+      const texture = new THREE.CanvasTexture(c);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(12, renderer.capabilities.getMaxAnisotropy());
+      return texture;
     }
-}
 
+    const globeRadius = 13.1;
+    const globeGroup = new THREE.Group();
+    globeGroup.position.set(0, 3.65, -19.5);
+    globeGroup.rotation.y = -0.52;
+    scene.add(globeGroup);
 
-// ==========================================
-// 9. END WALLS
-// ==========================================
+    // Start with the procedural blue map so the globe is visible immediately.
+    // Replace it with detailed satellite imagery, colour-graded entirely in blue.
+    const earthMaterial = new THREE.MeshStandardMaterial({
+      map: makeEarthTexture(),
+      roughness: 0.96,
+      metalness: 0.02
+    });
+    earthMaterial.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+         // Preserve satellite texture detail, but remap every colour into NAHTE blues.
+         float surfaceLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+         float landMask = smoothstep(0.105, 0.255, surfaceLuma);
+         vec3 oceanBlue = mix(vec3(0.004, 0.018, 0.052), vec3(0.025, 0.105, 0.245), clamp(surfaceLuma * 1.65, 0.0, 1.0));
+         vec3 landBlue = mix(vec3(0.075, 0.22, 0.40), vec3(0.48, 0.68, 0.88), clamp(surfaceLuma * 1.25, 0.0, 1.0));
+         diffuseColor.rgb = mix(oceanBlue, landBlue, landMask);
+         diffuseColor.rgb = pow(diffuseColor.rgb, vec3(0.88));`
+      );
+    };
 
-// Solid front end
-const frontEnd = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, HEIGHT, WIDTH),
-    darkMaterial
-);
+    const earth = new THREE.Mesh(
+      new THREE.SphereGeometry(globeRadius, 192, 128),
+      earthMaterial
+    );
+    earth.rotation.y = 0.02;
+    earth.castShadow = false;
+    earth.receiveShadow = true;
+    globeGroup.add(earth);
 
-frontEnd.position.set(-LENGTH / 2, HEIGHT / 2, 0);
-container.add(frontEnd);
-
-
-// ==========================================
-// 10. REAR CARGO DOORS
-// ==========================================
-
-// Doors are placed on the positive X end,
-// so they are visible from the initial camera angle.
-
-const doorGroup = new THREE.Group();
-
-doorGroup.position.set(
-    LENGTH / 2 + 0.055,
-    0,
-    0
-);
-
-container.add(doorGroup);
-
-const doorWidth = WIDTH / 2 - 0.035;
-
-for (let i = 0; i < 2; i++) {
-
-    const z = i === 0
-        ? -doorWidth / 2
-        : doorWidth / 2;
-
-    const door = new THREE.Mesh(
-        new THREE.BoxGeometry(
-            0.07,
-            HEIGHT - 0.12,
-            doorWidth
-        ),
-        containerMaterial
+    // High-detail public Three.js Earth texture; the shader above converts it
+    // into a consistent monochrome blue satellite look (no green/brown land).
+    const earthLoader = new THREE.TextureLoader();
+    earthLoader.setCrossOrigin('anonymous');
+    earthLoader.load(
+      'https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg',
+      (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+        earthMaterial.map = texture;
+        earthMaterial.needsUpdate = true;
+      },
+      undefined,
+      (error) => console.warn('Earth satellite texture unavailable; using the built-in blue globe.', error)
     );
 
-    door.position.set(
-        0,
-        HEIGHT / 2,
-        z
+    // Atmosphere shell with a Fresnel edge glow.
+    const atmosphere = new THREE.Mesh(
+      new THREE.SphereGeometry(globeRadius * 1.045, 128, 96),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mvPosition=modelViewMatrix*vec4(position,1.0); vNormal=normalize(normalMatrix*normal); vView=normalize(-mvPosition.xyz); gl_Position=projectionMatrix*mvPosition; }`,
+        fragmentShader: `varying vec3 vNormal; varying vec3 vView; void main(){ float rim=pow(1.0-max(dot(normalize(vNormal),normalize(vView)),0.0),2.1); vec3 col=mix(vec3(0.025,0.16,0.34),vec3(0.18,0.55,0.92),rim); gl_FragColor=vec4(col,rim*0.78); }`
+      })
     );
+    globeGroup.add(atmosphere);
 
-    door.castShadow = true;
+    // A second, broader atmospheric halo gives the Earth a soft cinematic edge.
+    const outerHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(globeRadius * 1.085, 96, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0x236bb0,
+        transparent: true,
+        opacity: 0.10,
+        side: THREE.BackSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    globeGroup.add(outerHalo);
 
-    doorGroup.add(door);
+    // Convert longitude / latitude into a point on the Earth surface.
+    function globePoint(longitude, latitude, lift = 0.12) {
+      const lon = THREE.MathUtils.degToRad(longitude);
+      const lat = THREE.MathUtils.degToRad(latitude);
+      const r = globeRadius + lift;
+      return new THREE.Vector3(
+        -r * Math.cos(lat) * Math.sin(lon),
+        r * Math.sin(lat),
+        r * Math.cos(lat) * Math.cos(lon)
+      );
+    }
 
-    // Vertical door reinforcement ribs
-    for (let j = 0; j < 3; j++) {
+    // Trade routes use a soft outer tube and a crisp inner core.
+    const routeAuraMaterial = new THREE.MeshBasicMaterial({
+      color: 0x19b84c, transparent: true, opacity: 0.24,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const routeGlowMaterial = new THREE.MeshBasicMaterial({
+      color: 0x38e65e, transparent: true, opacity: 0.62,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const routeCoreMaterial = new THREE.MeshBasicMaterial({
+      color: 0xc0ffb8, transparent: true, opacity: 0.98,
+      depthWrite: false
+    });
 
+    function addGlobeRoute(start, end, arcHeight = 3.1) {
+      // Routes now leave the surface and sweep through a clearly visible orbital arc.
+      const aSurface = globePoint(start[0], start[1], 0.24);
+      const bSurface = globePoint(end[0], end[1], 0.24);
+      const a = globePoint(start[0], start[1], 1.75);
+      const b = globePoint(end[0], end[1], 1.75);
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const outward = mid.clone().normalize();
+      mid.add(outward.multiplyScalar(arcHeight + 1.1));
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      const surfaceLead = new THREE.QuadraticBezierCurve3(
+        aSurface, aSurface.clone().lerp(a, 0.62), a
+      );
+      const surfaceTail = new THREE.QuadraticBezierCurve3(
+        b, b.clone().lerp(bSurface, 0.62), bSurface
+      );
+      // Thick translucent aura + bright body + fine hot centre create depth.
+      const pieces = [
+        new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.23, 12, false), routeAuraMaterial),
+        new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.105, 12, false), routeGlowMaterial),
+        new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.032, 10, false), routeCoreMaterial),
+        new THREE.Mesh(new THREE.TubeGeometry(surfaceLead, 32, 0.07, 10, false), routeGlowMaterial),
+        new THREE.Mesh(new THREE.TubeGeometry(surfaceTail, 32, 0.07, 10, false), routeGlowMaterial)
+      ];
+      pieces.forEach((mesh, index) => { mesh.renderOrder = 4 + index; globeGroup.add(mesh); });
+    }
+
+    // Dense global freight network: major trunks plus regional connections.
+    const routePairs = [
+      [[-125, 49], [-118, 34], 2.6], [[-118, 34], [-74, 4], 3.0],
+      [[-118, 34], [-3, 52], 3.5], [[-95, 29], [-3, 52], 3.0],
+      [[-74, 4], [-46, -23], 2.6], [[-46, -23], [18, -30], 2.8],
+      [[-3, 52], [18, -30], 3.2], [[-3, 52], [35, 30], 2.7],
+      [[-3, 52], [28, 41], 2.8], [[18, -30], [55, 25], 3.1],
+      [[18, -30], [103, 31], 3.8], [[35, 30], [55, 25], 2.5],
+      [[35, 30], [77, 28], 2.8], [[55, 25], [103, 31], 3.1],
+      [[77, 28], [103, 31], 2.7], [[103, 31], [121, 31], 2.6],
+      [[103, 31], [139, 36], 3.0], [[121, 31], [151, -28], 3.4],
+      [[139, 36], [151, -28], 3.0], [[103, 31], [100, 1], 2.7],
+      [[100, 1], [121, 14], 2.5], [[100, 1], [151, -28], 3.1],
+      [[18, -30], [100, 1], 3.0], [[-74, 4], [-3, 52], 3.4],
+      [[-125, 49], [-74, 4], 3.0], [[-95, 29], [-74, 4], 2.6],
+      [[-3, 52], [103, 31], 4.0], [[35, 30], [121, 31], 3.3],
+      [[55, 25], [151, -28], 3.7], [[-46, -23], [18, -30], 2.7],
+      [[-3, 52], [139, 36], 4.2], [[18, -30], [77, 28], 3.3]
+    ];
+    routePairs.forEach(([a, b, height]) => addGlobeRoute(a, b, height));
+
+    // Global destination hubs. Each location has a raised orbital beacon,
+    // a vertical illuminated mast and concentric 3D locator rings.
+    const nodeLocations = [
+      [-125,49],[-118,34],[-95,29],[-74,4],[-46,-23],[-3,52],
+      [18,-30],[28,41],[35,30],[55,25],[77,28],[100,1],
+      [103,31],[121,31],[139,36],[151,-28],[130,7],[10,10],
+      [65,55],[-15,30],[85,-8],[25,60]
+    ];
+    nodeLocations.forEach(([lon, lat], index) => {
+      const surface = globePoint(lon, lat, 0.30);
+      const mastHeight = 2.55 + (index % 4) * 0.34;
+      const orbit = globePoint(lon, lat, mastHeight);
+      const direction = orbit.clone().sub(surface);
+      const hub = new THREE.Group();
+      hub.position.copy(surface);
+      hub.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
+
+      const mast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.075, direction.length(), 14),
+        new THREE.MeshBasicMaterial({ color: 0x35ef62, transparent: true, opacity: 0.96 })
+      );
+      mast.position.y = direction.length() / 2;
+      hub.add(mast);
+
+      const beacon = new THREE.Group();
+      beacon.position.y = direction.length();
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.17, 24, 18),
+        new THREE.MeshBasicMaterial({ color: 0xeaffdf })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.62, 28, 20),
+        new THREE.MeshBasicMaterial({
+          color: 0x35ff69, transparent: true, opacity: 0.27,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.48, 0.045, 12, 56),
+        new THREE.MeshBasicMaterial({ color: 0x8dff9c, transparent: true, opacity: 0.98 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      const outerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.72, 0.018, 8, 56),
+        new THREE.MeshBasicMaterial({ color: 0x35e85b, transparent: true, opacity: 0.72 })
+      );
+      outerRing.rotation.x = Math.PI / 2;
+      outerRing.rotation.z = index * 0.37;
+      beacon.add(halo, outerRing, ring, core);
+      hub.add(beacon);
+      globeGroup.add(hub);
+    });
+
+    // Sparse stars add depth without turning the scene into a space illustration.
+    const starPositions = [];
+    for (let i = 0; i < 260; i++) {
+      const x = (Math.random() - 0.5) * 72;
+      const y = 4 + (Math.random() - 0.5) * 34;
+      const z = -31 - Math.random() * 24;
+      starPositions.push(x, y, z);
+    }
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(
+      starGeometry,
+      new THREE.PointsMaterial({ color: 0x9bbfc0, size: 0.055, transparent: true, opacity: 0.36, sizeAttenuation: true })
+    );
+    scene.add(stars);
+
+    // ------------------------------------------------------------
+    // 4. CONTAINER MATERIALS AND DIMENSIONS
+    // ------------------------------------------------------------
+    const LENGTH = 12;
+    const HEIGHT = 2.6;
+    const WIDTH = 2.44;
+
+    const containerMaterial = new THREE.MeshStandardMaterial({
+      color: 0x0b2638, metalness: 0.48, roughness: 0.43
+    });
+    const corrugationMaterial = new THREE.MeshStandardMaterial({
+      color: 0x17364b, metalness: 0.62, roughness: 0.38
+    });
+    const darkMaterial = new THREE.MeshStandardMaterial({
+      color: 0x071927, metalness: 0.68, roughness: 0.42
+    });
+    const metalMaterial = new THREE.MeshStandardMaterial({
+      color: 0x9aabb4, metalness: 0.9, roughness: 0.24
+    });
+
+    const container = new THREE.Group();
+    scene.add(container);
+
+    // Main rectangular body.
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(LENGTH, HEIGHT, WIDTH),
+      containerMaterial
+    );
+    body.position.y = HEIGHT / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    container.add(body);
+
+    // Corrugated ribs on both long sides.
+    function createCorrugatedWall(side) {
+      const ribCount = 60;
+      const spacing = LENGTH / ribCount;
+      for (let i = 0; i < ribCount; i++) {
         const rib = new THREE.Mesh(
-            new THREE.BoxGeometry(
-                0.035,
-                HEIGHT - 0.25,
-                0.055
-            ),
-            corrugationMaterial
+          new THREE.BoxGeometry(0.055, HEIGHT - 0.12, 0.065),
+          corrugationMaterial
         );
-
         rib.position.set(
-            0.045,
-            HEIGHT / 2,
-            z - doorWidth / 2 + 0.15 + j * (doorWidth / 3)
+          -LENGTH / 2 + spacing * (i + 0.5),
+          HEIGHT / 2,
+          side * (WIDTH / 2 + 0.025)
         );
+        rib.castShadow = true;
+        container.add(rib);
+      }
+    }
+    createCorrugatedWall(1);
+    createCorrugatedWall(-1);
 
-        doorGroup.add(rib);
+    // Reinforced end frames and subtle panel seams make the body read as a
+    // manufactured ISO freight container rather than a plain corrugated box.
+    const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x526b78, metalness: 0.78, roughness: 0.34 });
+    for (const side of [-1, 1]) {
+      for (const x of [-LENGTH / 2 + 0.12, LENGTH / 2 - 0.12]) {
+        const upright = new THREE.Mesh(new THREE.BoxGeometry(0.12, HEIGHT - 0.12, 0.11), frameMaterial);
+        upright.position.set(x, HEIGHT / 2, side * (WIDTH / 2 + 0.055));
+        upright.castShadow = true;
+        container.add(upright);
+      }
+      for (let x = -LENGTH / 2 + 0.55; x < LENGTH / 2 - 0.3; x += 1.1) {
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, HEIGHT - 0.22, 0.012), darkMaterial);
+        seam.position.set(x, HEIGHT / 2, side * (WIDTH / 2 + 0.061));
+        container.add(seam);
+      }
     }
 
-    // Locking bars
-    const lockBar = new THREE.Mesh(
-        new THREE.CylinderGeometry(
-            0.035,
-            0.035,
-            HEIGHT - 0.25,
-            12
-        ),
-        metalMaterial
+    function addBeam(x, y, z, sx, sy, sz, material) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      container.add(mesh);
+      return mesh;
+    }
+
+    // Top and bottom side rails.
+    for (const side of [-1, 1]) {
+      addBeam(0, HEIGHT - 0.04, side * (WIDTH / 2 + 0.015), LENGTH, 0.09, 0.09, metalMaterial);
+      addBeam(0, 0.04, side * (WIDTH / 2 + 0.015), LENGTH, 0.09, 0.09, metalMaterial);
+    }
+
+    // Corner castings.
+    for (const x of [-LENGTH / 2, LENGTH / 2]) {
+      for (const z of [-WIDTH / 2, WIDTH / 2]) {
+        for (const y of [0.08, HEIGHT - 0.08]) {
+          const casting = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), metalMaterial);
+          casting.position.set(x, y, z);
+          casting.castShadow = true;
+          container.add(casting);
+        }
+      }
+    }
+
+    // Solid front end.
+    const frontEnd = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, HEIGHT, WIDTH), darkMaterial
     );
+    frontEnd.position.set(-LENGTH / 2, HEIGHT / 2, 0);
+    container.add(frontEnd);
 
-    lockBar.position.set(
-        0.09,
-        HEIGHT / 2,
-        z
-    );
+    // Rear cargo doors at the positive-X end.
+    const doorGroup = new THREE.Group();
+    doorGroup.position.set(LENGTH / 2 + 0.055, 0, 0);
+    container.add(doorGroup);
+    const doorWidth = WIDTH / 2 - 0.035;
 
-    doorGroup.add(lockBar);
+    for (let i = 0; i < 2; i++) {
+      const z = i === 0 ? -doorWidth / 2 : doorWidth / 2;
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(0.07, HEIGHT - 0.12, doorWidth),
+        containerMaterial
+      );
+      door.position.set(0, HEIGHT / 2, z);
+      door.castShadow = true;
+      doorGroup.add(door);
 
-    // Locking handles
-    for (const y of [0.55, HEIGHT - 0.55]) {
-
-        const handle = new THREE.Mesh(
-            new THREE.BoxGeometry(0.06, 0.3, 0.13),
-            metalMaterial
+      for (let j = 0; j < 3; j++) {
+        const rib = new THREE.Mesh(
+          new THREE.BoxGeometry(0.035, HEIGHT - 0.25, 0.055),
+          corrugationMaterial
         );
+        rib.position.set(0.045, HEIGHT / 2, z - doorWidth / 2 + 0.15 + j * (doorWidth / 3));
+        doorGroup.add(rib);
+      }
 
+      const lockBar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, HEIGHT - 0.25, 12),
+        metalMaterial
+      );
+      lockBar.position.set(0.09, HEIGHT / 2, z);
+      doorGroup.add(lockBar);
+
+      for (const y of [0.48, 1.3, HEIGHT - 0.48]) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.18), frameMaterial);
+        bracket.position.set(0.075, y, z);
+        doorGroup.add(bracket);
+      }
+      for (const y of [0.55, HEIGHT - 0.55]) {
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.13), metalMaterial);
         handle.position.set(0.13, y, z);
         doorGroup.add(handle);
+      }
     }
-}
 
-// Centre door gap
-const doorCentre = new THREE.Mesh(
-    new THREE.BoxGeometry(0.09, HEIGHT - 0.12, 0.035),
-    darkMaterial
-);
+    const doorCentre = new THREE.Mesh(
+      new THREE.BoxGeometry(0.09, HEIGHT - 0.12, 0.035), darkMaterial
+    );
+    doorCentre.position.set(0.055, HEIGHT / 2, 0);
+    doorGroup.add(doorCentre);
 
-doorCentre.position.set(
-    0.055,
-    HEIGHT / 2,
-    0
-);
-
-doorGroup.add(doorCentre);
-
-
-// ==========================================
-// 11. DOOR HINGES
-// ==========================================
-
-for (const z of [-WIDTH / 2 + 0.1, WIDTH / 2 - 0.1]) {
-
-    for (const y of [0.35, 1.25, 2.15]) {
-
-        const hinge = new THREE.Mesh(
-            new THREE.BoxGeometry(0.12, 0.35, 0.12),
-            metalMaterial
-        );
-
-        hinge.position.set(
-            LENGTH / 2 + 0.13,
-            y,
-            z
-        );
-
+    // Door hinges.
+    for (const z of [-WIDTH / 2 + 0.1, WIDTH / 2 - 0.1]) {
+      for (const y of [0.35, 1.25, 2.15]) {
+        const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.12), metalMaterial);
+        hinge.position.set(LENGTH / 2 + 0.13, y, z);
         container.add(hinge);
+      }
     }
-}
 
-
-// ==========================================
-// 12. ACTUAL NAHTE LOGO IMAGE
-// ==========================================
-
-const textureLoader = new THREE.TextureLoader();
-
-textureLoader.load(
-    "./nahte-logo.png",
-
-    (texture) => {
-
+    // ------------------------------------------------------------
+    // 5. NAHTE LOGO IMAGE ON BOTH LONG SIDES
+    // Keep nahte-logo.png in the same folder as this index.html.
+    // ------------------------------------------------------------
+    const textureLoader = new THREE.TextureLoader();
+    textureLoader.load(
+      "./nahte-logo.png",
+      (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-        texture.anisotropy =
-            renderer.capabilities.getMaxAnisotropy();
-
-        // Preserve the original image aspect ratio.
         const logoWidth = 5.1;
-        const logoHeight =
-            logoWidth / (texture.image.width / texture.image.height);
+        const logoHeight = logoWidth / (texture.image.width / texture.image.height);
+        const logoGeometry = new THREE.PlaneGeometry(logoWidth, logoHeight);
+        const logoMaterial = new THREE.MeshBasicMaterial({
+          map: texture,
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          toneMapped: false
+        });
 
-        const logo = new THREE.Mesh(
-            new THREE.PlaneGeometry(
-                logoWidth,
-                logoHeight
-            ),
+        const logoFront = new THREE.Mesh(logoGeometry, logoMaterial);
+        logoFront.position.set(0, 1.4, WIDTH / 2 + 0.078);
+        container.add(logoFront);
 
-            new THREE.MeshBasicMaterial({
-                map: texture,
-                transparent: true,
-                side: THREE.DoubleSide,
-                depthWrite: false,
-                toneMapped: false
-            })
-        );
-
-        // Mount directly onto the visible long side.
-        logo.position.set(
-            0,
-            1.4,
-            WIDTH / 2 + 0.075
-        );
-
-        container.add(logo);
-        // Add a second logo to the opposite long side
-const oppositeLogo = logo.clone();
-
-oppositeLogo.position.set(
-    0,
-    1.4,
-    -WIDTH / 2 - 0.075
-);
-
-// Face the logo outwards on the opposite side
-oppositeLogo.rotation.y = Math.PI;
-
-container.add(oppositeLogo);
-
-    },
-
-    undefined,
-
-    (error) => {
-        console.error(
-            "NAHTE logo could not be loaded. Check that nahte-logo.png is in the project folder.",
-            error
-        );
-    }
-);
-
-// ==========================================
-// 14. GROUND
-// ==========================================
-
-const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(200, 200),
-
-    new THREE.MeshStandardMaterial({
-        color: 0x09151a,
-        roughness: 0.95,
-        metalness: 0.1
-    })
-);
-
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.3;
-ground.receiveShadow = true;
-
-scene.add(ground);
-
-
-// ==========================================
-// 15. SMOOTH INTERACTION
-// ==========================================
-
-// Rotation is handled through target values.
-// This allows smooth damping instead of sudden jumps.
-
-let targetRotationY = 0.12;
-let targetRotationX = -0.08;
-
-let currentRotationY = 0.12;
-let currentRotationX = -0.08;
-
-let velocityY = 0;
-let velocityX = 0;
-
-const damping = 0.075;
-const friction = 0.94;
-
-let isInteracting = false;
-let lastInteraction = 0;
-
-const activePointers = new Map();
-
-let previousPointerX = 0;
-let previousPointerY = 0;
-
-let previousPinchDistance = 0;
-
-let targetCameraDistance = 14;
-let currentCameraDistance = 14;
-
-let MIN_ZOOM = 9;
-let MAX_ZOOM = 23;
-
-function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, value));
-}
-
-function getPinchDistance() {
-
-    const points = [...activePointers.values()];
-
-    if (points.length < 2) return 0;
-
-    return Math.hypot(
-        points[0].x - points[1].x,
-        points[0].y - points[1].y
+        const logoBack = new THREE.Mesh(logoGeometry, logoMaterial);
+        logoBack.position.set(0, 1.4, -WIDTH / 2 - 0.078);
+        logoBack.rotation.y = Math.PI;
+        container.add(logoBack);
+      },
+      undefined,
+      (error) => console.error("Could not load ./nahte-logo.png. Check the filename and location.", error)
     );
-}
 
+    // ------------------------------------------------------------
+    // 6. DARK REFLECTIVE FLOOR + SOFT GREEN LIGHT POOL
+    // ------------------------------------------------------------
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(2000, 2000),
+      new THREE.MeshStandardMaterial({
+        color: 0x071116,
+        roughness: 0.48,
+        metalness: 0.30
+      })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.19;
+    floor.receiveShadow = true;
+    scene.add(floor);
 
-// Pointer down
-canvas.addEventListener("pointerdown", (event) => {
+    // Broad, soft contact shadow under the container.
+    function makeShadowTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 256;
+      const g = c.getContext("2d");
+      const gradient = g.createRadialGradient(256, 128, 12, 256, 128, 250);
+      gradient.addColorStop(0, "rgba(0,0,0,0.62)");
+      gradient.addColorStop(0.45, "rgba(0,0,0,0.32)");
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gradient;
+      g.fillRect(0, 0, 512, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    const contactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(19, 7.2),
+      new THREE.MeshBasicMaterial({
+        map: makeShadowTexture(),
+        transparent: true,
+        opacity: 0.56,
+        depthWrite: false,
+        toneMapped: false
+      })
+    );
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.set(0, -0.165, 0);
+    scene.add(contactShadow);
 
-    event.preventDefault();
+    // No green floor overlay: keep the floor neutral and let the container's
+    // actual lighting and shadows create a natural, restrained reflection.
 
-    canvas.setPointerCapture(event.pointerId);
+    // ------------------------------------------------------------
+    // 7. RESPONSIVE CAMERA AND INTERACTION
+    // ------------------------------------------------------------
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const initialYaw = 0.12;
+    const initialPitch = -0.055;
+    let targetYaw = initialYaw;
+    let targetPitch = initialPitch;
+    let currentYaw = initialYaw;
+    let currentPitch = initialPitch;
+    let targetDistance = 17.5;
+    let currentDistance = 17.5;
+    let minDistance = 12;
+    let maxDistance = 27;
+    let isInteracting = false;
+    let lastInteraction = performance.now();
 
-    activePointers.set(event.pointerId, {
-        x: event.clientX,
-        y: event.clientY
+    function updateCameraPosition() {
+      const width = section.clientWidth;
+      const isMobile = width <= 768;
+      const distance = currentDistance;
+      const direction = new THREE.Vector3(4.5, 3.1, 13.5).normalize();
+      camera.position.copy(direction.multiplyScalar(distance));
+      camera.position.y += isMobile ? 0.9 : 0.45;
+      camera.lookAt(cameraTarget);
+    }
+
+    function resize() {
+      const width = Math.max(1, section.clientWidth);
+      const height = Math.max(1, section.clientHeight);
+      const isMobile = width <= 768;
+
+      // Lower the Earth in the composition so more of the globe is visible
+      // above and around the container; use a slightly lower position on phones.
+      globeGroup.position.y = width <= 420 ? 2.9 : (isMobile ? 3.2 : 3.65);
+
+      camera.aspect = width / height;
+      camera.fov = isMobile ? (width <= 420 ? 43 : 41) : 37;
+      camera.updateProjectionMatrix();
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.8));
+      renderer.setSize(width, height, false);
+
+      // Pull back farther on narrow screens so the full container stays visible.
+      minDistance = isMobile ? 17 : 12;
+      maxDistance = isMobile ? 31 : 27;
+      const preferredDistance = width <= 420 ? 23.5 : (isMobile ? 21 : 17.5);
+      targetDistance = Math.max(targetDistance, preferredDistance);
+      currentDistance = Math.max(currentDistance, preferredDistance);
+      updateCameraPosition();
+    }
+
+    window.addEventListener("resize", resize, { passive: true });
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(resize);
+      observer.observe(section);
+    }
+    resize();
+
+    // Pointer Events support mouse, pen and touchscreen.
+    const pointers = new Map();
+    let lastX = 0;
+    let lastY = 0;
+    let lastPinchDistance = 0;
+
+    function pinchDistance() {
+      const pts = [...pointers.values()];
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      isInteracting = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      lastPinchDistance = pinchDistance();
+      lastInteraction = performance.now();
     });
 
-    isInteracting = true;
+    canvas.addEventListener("pointermove", (event) => {
+      if (!pointers.has(event.pointerId)) return;
+      event.preventDefault();
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
-    previousPointerX = event.clientX;
-    previousPointerY = event.clientY;
-
-    previousPinchDistance = getPinchDistance();
-
-    velocityX = 0;
-    velocityY = 0;
-
-    lastInteraction = performance.now();
-
-});
-
-
-// Pointer movement
-canvas.addEventListener("pointermove", (event) => {
-
-    if (!activePointers.has(event.pointerId)) return;
-
-    event.preventDefault();
-
-    activePointers.set(event.pointerId, {
-        x: event.clientX,
-        y: event.clientY
-    });
-
-    const pointers = [...activePointers.values()];
-
-    // Two-finger pinch zoom
-    if (pointers.length >= 2) {
-
-        const newDistance = getPinchDistance();
-
-        if (previousPinchDistance > 0) {
-
-            const difference =
-                newDistance - previousPinchDistance;
-
-            targetCameraDistance -= difference * 0.025;
-
-            targetCameraDistance = clamp(
-                targetCameraDistance,
-                MIN_ZOOM,
-                MAX_ZOOM
-            );
+      if (pointers.size >= 2) {
+        const nextDistance = pinchDistance();
+        if (lastPinchDistance > 0 && nextDistance > 0) {
+          targetDistance = clamp(targetDistance - (nextDistance - lastPinchDistance) * 0.022, minDistance, maxDistance);
         }
-
-        previousPinchDistance = newDistance;
-
+        lastPinchDistance = nextDistance;
         lastInteraction = performance.now();
-
         return;
+      }
+
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      targetYaw += dx * 0.006;
+      targetPitch = clamp(targetPitch + dy * 0.0035, -0.28, 0.28);
+      lastX = event.clientX;
+      lastY = event.clientY;
+      lastInteraction = performance.now();
+    });
+
+    function releasePointer(event) {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.delete(event.pointerId);
+      try {
+        if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+      } catch (_) {}
+      if (pointers.size === 0) isInteracting = false;
+      if (pointers.size === 1) {
+        const remaining = [...pointers.values()][0];
+        lastX = remaining.x;
+        lastY = remaining.y;
+        lastPinchDistance = 0;
+      }
+    }
+    canvas.addEventListener("pointerup", releasePointer);
+    canvas.addEventListener("pointercancel", releasePointer);
+    canvas.addEventListener("lostpointercapture", (event) => {
+      pointers.delete(event.pointerId);
+      if (pointers.size === 0) isInteracting = false;
+    });
+
+    canvas.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      targetDistance = clamp(targetDistance + event.deltaY * 0.009, minDistance, maxDistance);
+      lastInteraction = performance.now();
+    }, { passive: false });
+
+    document.getElementById("rotate-left").addEventListener("click", () => {
+      targetYaw -= 0.48;
+      lastInteraction = performance.now();
+    });
+    document.getElementById("rotate-right").addEventListener("click", () => {
+      targetYaw += 0.48;
+      lastInteraction = performance.now();
+    });
+    document.getElementById("reset-view").addEventListener("click", () => {
+      targetYaw = initialYaw;
+      targetPitch = initialPitch;
+      targetDistance = section.clientWidth <= 420 ? 23.5 : (section.clientWidth <= 768 ? 21 : 17.5);
+      lastInteraction = performance.now();
+    });
+
+    // Keyboard support when the canvas has focus.
+    canvas.addEventListener("keydown", (event) => {
+      const step = 0.12;
+      if (event.key === "ArrowLeft") targetYaw -= step;
+      else if (event.key === "ArrowRight") targetYaw += step;
+      else if (event.key === "ArrowUp") targetPitch = clamp(targetPitch - step, -0.28, 0.28);
+      else if (event.key === "ArrowDown") targetPitch = clamp(targetPitch + step, -0.28, 0.28);
+      else if (event.key === "+" || event.key === "=") targetDistance = clamp(targetDistance - 1, minDistance, maxDistance);
+      else if (event.key === "-") targetDistance = clamp(targetDistance + 1, minDistance, maxDistance);
+      else return;
+      event.preventDefault();
+      lastInteraction = performance.now();
+    });
+
+    // ------------------------------------------------------------
+    // 8. ANIMATION
+    // ------------------------------------------------------------
+    const clock = new THREE.Clock();
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.04);
+      const time = clock.elapsedTime;
+
+      // Very slow globe drift adds life while keeping the container the focal point.
+      if (!reduceMotion) {
+        globeGroup.rotation.y += delta * 0.012;
+      }
+
+      // Gentle idle movement of the container, paused while the visitor interacts.
+      if (!isInteracting && !reduceMotion && performance.now() - lastInteraction > 2600) {
+        targetYaw += delta * 0.025;
+      }
+
+      // Frame-rate-independent smoothing.
+      const smooth = 1 - Math.pow(0.001, delta);
+      currentYaw += (targetYaw - currentYaw) * smooth;
+      currentPitch += (targetPitch - currentPitch) * smooth;
+      currentDistance += (targetDistance - currentDistance) * Math.min(1, delta * 5.5);
+
+      container.rotation.y = currentYaw;
+      container.rotation.x = currentPitch;
+      container.position.y = reduceMotion ? 0.12 : 0.12 + Math.sin(time * 0.65) * 0.012;
+
+      // Recalculate camera direction after resize/zoom.
+      updateCameraPosition();
+      renderer.render(scene, camera);
     }
 
-    // One-finger or mouse rotation
-    const deltaX = event.clientX - previousPointerX;
-    const deltaY = event.clientY - previousPointerY;
-
-    velocityY = deltaX * 0.006;
-    velocityX = deltaY * 0.004;
-
-    targetRotationY += velocityY;
-    targetRotationX += velocityX;
-
-    targetRotationX = clamp(
-        targetRotationX,
-        -0.45,
-        0.45
-    );
-
-    previousPointerX = event.clientX;
-    previousPointerY = event.clientY;
-
-    lastInteraction = performance.now();
-
-});
-
-
-// Pointer release
-function releasePointer(event) {
-
-    if (!activePointers.has(event.pointerId)) return;
-
-    activePointers.delete(event.pointerId);
-
-    if (canvas.hasPointerCapture(event.pointerId)) {
-        canvas.releasePointerCapture(event.pointerId);
-    }
-
-    if (activePointers.size === 0) {
-        isInteracting = false;
-    }
-
-    if (activePointers.size === 1) {
-
-        const remaining = [...activePointers.values()][0];
-
-        previousPointerX = remaining.x;
-        previousPointerY = remaining.y;
-
-        previousPinchDistance = 0;
-    }
-}
-
-canvas.addEventListener("pointerup", releasePointer);
-canvas.addEventListener("pointercancel", releasePointer);
-canvas.addEventListener("lostpointercapture", (event) => {
-    activePointers.delete(event.pointerId);
-
-    if (activePointers.size === 0) {
-        isInteracting = false;
-    }
-});
-
-
-// ==========================================
-// 16. MOUSE WHEEL ZOOM
-// ==========================================
-
-canvas.addEventListener("wheel", (event) => {
-
-    event.preventDefault();
-
-    targetCameraDistance += event.deltaY * 0.008;
-
-    targetCameraDistance = clamp(
-        targetCameraDistance,
-        MIN_ZOOM,
-        MAX_ZOOM
-    );
-
-    lastInteraction = performance.now();
-
-}, { passive: false });
-
-
-// ==========================================
-// 17. ROTATION CONTROLS
-// ==========================================
-
-document.getElementById("rotate-left").addEventListener(
-    "click",
-    () => {
-        targetRotationY -= 0.5;
-        lastInteraction = performance.now();
-    }
-);
-
-document.getElementById("rotate-right").addEventListener(
-    "click",
-    () => {
-        targetRotationY += 0.5;
-        lastInteraction = performance.now();
-    }
-);
-
-document.getElementById("reset-view").addEventListener(
-    "click",
-    () => {
-
-        targetRotationY = 0.12;
-        targetRotationX = -0.08;
-
-        targetCameraDistance = 14;
-
-        velocityX = 0;
-        velocityY = 0;
-
-        lastInteraction = performance.now();
-    }
-);
-
-
-// ==========================================
-// 18. RESPONSIVE RESIZING
-// ==========================================
-
-function resize() {
-
-    const width = section.clientWidth;
-    const height = section.clientHeight;
-
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-
-    renderer.setSize(width, height);
-
-    renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio, 2)
-    );
-
-    const isMobile = width < 768;
-
-    if (isMobile) {
-
-        const mobileDistance =
-            width < 420 ? 22 : 19;
-
-        targetCameraDistance = Math.max(
-            targetCameraDistance,
-            mobileDistance
-        );
-
-        currentCameraDistance = Math.max(
-            currentCameraDistance,
-            mobileDistance
-        );
-
-        MIN_ZOOM = 15;
-        MAX_ZOOM = 28;
-
-    } else {
-
-        targetCameraDistance = Math.min(
-            targetCameraDistance,
-            14
-        );
-
-        currentCameraDistance = Math.min(
-            currentCameraDistance,
-            14
-        );
-
-        MIN_ZOOM = 9;
-        MAX_ZOOM = 23;
-
-    }
-
-}
-
-window.addEventListener("resize", resize);
-
-if ("ResizeObserver" in window) {
-
-    const resizeObserver = new ResizeObserver(resize);
-
-    resizeObserver.observe(section);
-}
-
-
-// ==========================================
-// 19. ANIMATION LOOP
-// ==========================================
-
-const clock = new THREE.Clock();
-
-function animate() {
-
-    requestAnimationFrame(animate);
-
-    const delta = Math.min(clock.getDelta(), 0.05);
-    const time = clock.elapsedTime;
-
-    // Automatic slow rotation when idle
-    const idleTime = performance.now() - lastInteraction;
-
-    if (!isInteracting && idleTime > 2500) {
-
-        targetRotationY += 0.045 * delta;
-    }
-
-    // Smooth rotational damping
-    currentRotationY +=
-        (targetRotationY - currentRotationY) * damping;
-
-    currentRotationX +=
-        (targetRotationX - currentRotationX) * damping;
-
-    container.rotation.y = currentRotationY;
-    container.rotation.x = currentRotationX;
-
-    // Smooth zoom
-    currentCameraDistance +=
-        (targetCameraDistance - currentCameraDistance) * 0.09;
-
-    const direction = new THREE.Vector3(
-        4.5,
-        3.15,
-        13.5
-    ).normalize();
-
-    camera.position.copy(direction.multiplyScalar(currentCameraDistance));
-
-    camera.position.y += 0.5;
-
-    camera.lookAt(0, 1.25, 0);
-
-    // Very subtle floating movement
-    container.position.y =
-    0.25 + Math.sin(time * 0.7) * 0.006;
-
-    renderer.render(scene, camera);
-}
-
-animate();
-
-</script>
-
+    animate();
+  </script>
 </body>
 </html>
