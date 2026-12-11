@@ -260,11 +260,11 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     // ------------------------------------------------------------
-    // 2. LIGHTING: cool industrial key light + restrained green rim
+    // 2. LIGHTING: balanced neutral industrial lighting
     // ------------------------------------------------------------
-    scene.add(new THREE.HemisphereLight(0xb9d4dc, 0x101a1d, 1.65));
+    scene.add(new THREE.HemisphereLight(0xc8d2df, 0x171b20, 1.45));
 
-    const keyLight = new THREE.DirectionalLight(0xe6f2f3, 3.1);
+    const keyLight = new THREE.DirectionalLight(0xf4f6f8, 3.5);
     keyLight.position.set(-5, 10, 8);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
@@ -275,15 +275,15 @@
     keyLight.shadow.bias = -0.00025;
     scene.add(keyLight);
 
-    const coolFill = new THREE.DirectionalLight(0x477d88, 1.7);
+    const coolFill = new THREE.DirectionalLight(0xc5ced8, 1.65);
     coolFill.position.set(8, 6, -8);
     scene.add(coolFill);
 
-    const greenRim = new THREE.PointLight(0x39a94b, 24, 22, 1.8);
-    greenRim.position.set(-7, 3.5, -1);
-    scene.add(greenRim);
+    const neutralRim = new THREE.PointLight(0xb9c7d8, 2.0, 26, 1.8);
+    neutralRim.position.set(-7, 3.5, -1);
+    scene.add(neutralRim);
 
-    const tealAtmosphere = new THREE.PointLight(0x1a6571, 38, 34, 1.7);
+    const tealAtmosphere = new THREE.PointLight(0x496783, 19, 34, 1.7);
     tealAtmosphere.position.set(5, 8, -12);
     scene.add(tealAtmosphere);
 
@@ -654,16 +654,18 @@
     const WIDTH = 2.44;
 
     const containerMaterial = new THREE.MeshStandardMaterial({
-      color: 0x0b2638, metalness: 0.48, roughness: 0.43
+      color: 0x74787C, metalness: 0.30, roughness: 0.52
     });
     const corrugationMaterial = new THREE.MeshStandardMaterial({
-      color: 0x17364b, metalness: 0.62, roughness: 0.38
+      color: 0x85898D, metalness: 0.38, roughness: 0.44
     });
     const darkMaterial = new THREE.MeshStandardMaterial({
-      color: 0x071927, metalness: 0.68, roughness: 0.42
+      color: 0x45494D, metalness: 0.52, roughness: 0.48
     });
+    // Retained for the door brackets; no grey strips are added to the long panels.
+    const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x596168, metalness: 0.78, roughness: 0.34 });
     const metalMaterial = new THREE.MeshStandardMaterial({
-      color: 0x9aabb4, metalness: 0.9, roughness: 0.24
+      color: 0x9aa2a8, metalness: 0.9, roughness: 0.24
     });
 
     const container = new THREE.Group();
@@ -700,22 +702,7 @@
     createCorrugatedWall(1);
     createCorrugatedWall(-1);
 
-    // Reinforced end frames and subtle panel seams make the body read as a
-    // manufactured ISO freight container rather than a plain corrugated box.
-    const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x526b78, metalness: 0.78, roughness: 0.34 });
-    for (const side of [-1, 1]) {
-      for (const x of [-LENGTH / 2 + 0.12, LENGTH / 2 - 0.12]) {
-        const upright = new THREE.Mesh(new THREE.BoxGeometry(0.12, HEIGHT - 0.12, 0.11), frameMaterial);
-        upright.position.set(x, HEIGHT / 2, side * (WIDTH / 2 + 0.055));
-        upright.castShadow = true;
-        container.add(upright);
-      }
-      for (let x = -LENGTH / 2 + 0.55; x < LENGTH / 2 - 0.3; x += 1.1) {
-        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, HEIGHT - 0.22, 0.012), darkMaterial);
-        seam.position.set(x, HEIGHT / 2, side * (WIDTH / 2 + 0.061));
-        container.add(seam);
-      }
-    }
+    // Keep the long side panels clean: no extra grey uprights or thin seam strips.
 
     function addBeam(x, y, z, sx, sy, sz, material) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
@@ -839,20 +826,23 @@
         logoBack.position.set(0, 1.4, -WIDTH / 2 - 0.078);
         logoBack.rotation.y = Math.PI;
         container.add(logoBack);
+
+        // The logo remains on the container itself; it is intentionally
+        // not added as a separate decal to the floor reflection.
       },
       undefined,
       (error) => console.error("Could not load ./nahte-logo.png. Check the filename and location.", error)
     );
 
     // ------------------------------------------------------------
-    // 6. DARK REFLECTIVE FLOOR + SOFT GREEN LIGHT POOL
+    // 6. DARK REFLECTIVE FLOOR + SOFT NEUTRAL CONTACT LIGHT
     // ------------------------------------------------------------
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(2000, 2000),
       new THREE.MeshStandardMaterial({
-        color: 0x071116,
-        roughness: 0.48,
-        metalness: 0.30
+        color: 0x090e14,
+        roughness: 0.30,
+        metalness: 0.48
       })
     );
     floor.rotation.x = -Math.PI / 2;
@@ -889,8 +879,31 @@
     contactShadow.position.set(0, -0.165, 0);
     scene.add(contactShadow);
 
-    // No green floor overlay: keep the floor neutral and let the container's
-    // actual lighting and shadows create a natural, restrained reflection.
+    // Soft mirrored container reflection on the same continuous floor.
+    // This lightweight reflection approach also performs well on phones.
+    const reflectionContainer = container.clone(true);
+    reflectionContainer.name = "container-floor-reflection";
+    reflectionContainer.scale.y = -1;
+    reflectionContainer.position.y = -0.38;
+    reflectionContainer.traverse((object) => {
+      if (!object.isMesh) return;
+      const soften = (material) => {
+        const reflected = material.clone();
+        reflected.transparent = true;
+        reflected.opacity = Math.min(reflected.opacity ?? 1, material.map ? 0.19 : 0.13);
+        reflected.depthWrite = false;
+        reflected.roughness = 0.72;
+        reflected.metalness = 0.12;
+        return reflected;
+      };
+      object.material = Array.isArray(object.material)
+        ? object.material.map(soften)
+        : soften(object.material);
+      object.castShadow = false;
+      object.receiveShadow = false;
+      object.renderOrder = 1;
+    });
+    scene.add(reflectionContainer);
 
     // ------------------------------------------------------------
     // 7. RESPONSIVE CAMERA AND INTERACTION
@@ -1084,6 +1097,10 @@
       container.rotation.y = currentYaw;
       container.rotation.x = currentPitch;
       container.position.y = reduceMotion ? 0.12 : 0.12 + Math.sin(time * 0.65) * 0.012;
+
+      reflectionContainer.rotation.y = currentYaw;
+      reflectionContainer.rotation.x = -currentPitch;
+      reflectionContainer.position.y = -0.38 - container.position.y;
 
       // Recalculate camera direction after resize/zoom.
       updateCameraPosition();
